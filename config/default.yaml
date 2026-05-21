@@ -1,0 +1,123 @@
+# ============================================================
+# MARLF: Memory-Augmented RL with LLM Feedback
+# Default Configuration
+# ============================================================
+
+project:
+  name: "MARLF"
+  seed: 42
+  device: "auto"  # auto, cpu, cuda
+  log_dir: "results/logs"
+  checkpoint_dir: "results/checkpoints"
+  figure_dir: "results/figures"
+
+# ----- Training Hyperparameters -----
+training:
+  total_timesteps: 1_000_000   # FIX: was 500K, need more time for convergence
+  n_steps: 2048          # Steps per rollout
+  batch_size: 64         # Mini-batch size for PPO update
+  n_epochs: 10           # PPO epochs per update
+  gamma: 0.99            # Discount factor
+  gae_lambda: 0.95       # GAE lambda
+  clip_range: 0.2        # PPO clip range
+  lr: 5.0e-4             # Learning rate
+  lr_schedule: "linear"  # linear, constant
+  ent_coef: 0.01         # FIX: was 0.015, slightly lower for stability
+  vf_coef: 0.5           # Value function coefficient
+  max_grad_norm: 0.5     # Gradient clipping
+  target_kl: 0.02        # Early stopping KL threshold
+  normalize_advantages: true
+  normalize_rewards: true
+
+# ----- Network Architecture -----
+network:
+  hidden_sizes: [256, 128]   # Larger network for multi-agent modeling
+  activation: "tanh"     # tanh, relu, gelu
+  orthogonal_init: true
+  init_std: 1.0
+  shared_backbone: false  # Share layers between actor/critic
+  use_attention: true     # Enable attention for multi-agent modeling
+
+# ----- Environment -----
+environment:
+  name: "simple_spread_v3"
+  max_cycles: 25
+  n_agents: 3
+  continuous_actions: false
+  n_envs: 8             # Parallel environments
+
+# ----- LLM Feedback Engine -----
+llm:
+  provider: "vertex_ai"  # "vertex_ai" (Gemini)
+  model: "gemini-3-flash-preview"
+  api_key_env: "GOOGLE_CLOUD_API_KEY"
+  feedback_interval: 100  # Episodes between LLM queries
+  temperature: 0.3
+  max_tokens: 8092
+  timeout: 30
+  max_retries: 3
+  cache_responses: true
+  coordination_interval: 200
+  noise_level: 0.0       # For mock LLM noise testing (0.0 - 1.0)
+  score_calibration: true
+  score_calibration_window: 20
+
+# ----- Memory System (NOVEL) -----
+memory:
+  capacity: 1000         # Max memory entries
+  decay_rate: 0.95       # Exponential decay for old patterns
+  confidence_threshold: 0.3  # Min confidence to store
+  pattern_merge_threshold: 0.8  # Similarity for merging patterns
+  min_frequency: 3       # Min occurrences to be considered a pattern
+  trend_window: 20       # Window for trend detection
+  transfer_confidence_min: 0.5  # Min confidence for cross-env transfer
+
+# ----- Reward Evolution Engine -----
+reward:
+  alpha_init: 0.03       # FIX: was 0.1, much lower to prevent distortion
+  beta_init: 0.05        # FIX: was 0.1, lower
+  alpha_min: 0.01        # FIX: was 0.02
+  alpha_max: 0.08        # FIX: was 0.15, capped low
+  beta_min: 0.02
+  beta_max: 0.15         # FIX: was 0.25, lower cap
+  alpha_decay: 0.995     # Per-update decay (never grows)
+  beta_growth: 1.001     # Per-episode growth (penalties escalate)
+  max_penalty: 1.0
+  warmup_episodes: 400   # FIX: was 200, let MAPPO fully establish baseline
+  ramp_episodes: 300     # FIX: was 100, very gradual activation
+  evolution_interval: 10
+
+# ----- Intrinsic Motivation -----
+intrinsic_motivation:
+  enabled: false         # FIX: disabled by default — adds noise
+  bonus_scale: 0.01      # FIX: was 0.05, tiny when enabled
+  decay_rate: 0.985
+  max_directives: 2
+
+# ----- Noise Filter -----
+noise_filter:
+  enabled: true
+  consistency_window: 10
+  agreement_threshold: 0.6
+  outlier_z_threshold: 2.5
+
+# ----- Experiment Settings -----
+experiment:
+  n_seeds: 3
+  seeds: [42, 123, 456]
+  eval_episodes: 50
+  eval_interval: 10000   # Timesteps between evaluations
+  save_interval: 50000   # Timesteps between checkpoints
+  environments:
+    - "simple_spread_v3"
+    - "simple_tag_v3"
+    - "simple_reference_v3"
+
+# ----- Logging -----
+logging:
+  tensorboard: true
+  wandb: false
+  wandb_project: "marlf"
+  wandb_entity: null
+  console_interval: 1000
+  verbose: 1

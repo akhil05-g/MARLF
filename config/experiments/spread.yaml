@@ -1,0 +1,16 @@
+# Experiment config for Simple Spread (Cooperative)
+environment:
+  name: "simple_spread_v3"
+  max_cycles: 25
+  n_agents: 3
+  continuous_actions: false
+
+training:
+  total_timesteps: 200_000
+  lr: 3.0e-4
+  ent_coef: 0.02        # Higher entropy with annealing for better exploration
+
+reward:
+  alpha_init: 0.3
+  beta_init: 0.2
+  warmup_episodes: 50    # Faster warmup — don't waste episodes

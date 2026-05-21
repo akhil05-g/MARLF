@@ -1,0 +1,25 @@
+# Experiment config for Simple Reference (Communication Navigation)
+# FAST config — smaller network, fewer timesteps
+environment:
+  name: "simple_reference_v3"
+  max_cycles: 25
+  n_agents: 2
+  continuous_actions: false
+
+training:
+  total_timesteps: 100_000    # Halved — enough for learning
+  lr: 5.0e-4                  # Higher LR = faster convergence
+  n_steps: 512                # Smaller buffer = more frequent updates
+  batch_size: 64
+  ent_coef: 0.05              # Still good exploration
+
+network:
+  hidden_sizes: [128, 128]    # Smaller = 4x faster per step
+
+reward:
+  alpha_init: 0.35
+  beta_init: 0.25
+  warmup_episodes: 30         # Faster warmup
+
+llm:
+  feedback_interval: 100      # Less frequent LLM calls = faster

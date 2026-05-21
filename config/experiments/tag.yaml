@@ -1,0 +1,19 @@
+# Experiment config for Simple Tag (Competitive)
+# 3 adversaries (obs=16) + 1 prey (obs=14) — different dims, no param sharing
+environment:
+  name: "simple_tag_v3"
+  max_cycles: 25
+  n_agents: 4
+  continuous_actions: false
+
+training:
+  total_timesteps: 200_000
+  lr: 3.0e-4
+  n_steps: 1024
+  batch_size: 64
+  ent_coef: 0.03          # High entropy for adversarial diversity
+
+reward:
+  alpha_init: 0.25
+  beta_init: 0.15
+  warmup_episodes: 50

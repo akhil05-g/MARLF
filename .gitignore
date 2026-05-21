@@ -1,0 +1,35 @@
+# Environment & secrets
+.env
+.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Results (large files, not for repo)
+results/
+paper/results/
+paper/results_final/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pytest
+.pytest_cache/
+
+# Internal docs (not needed in public repo)
+PROJECT_EXPLANATION.md
+NOVELTY_ANALYSIS.md
+implementation_plan.md

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARLF — Research Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#060a14;--surface:#0c1424;--card:#111d32;--border:#1a3058;--accent:#4FC3F7;--accent2:#00e676;--warn:#ffab00;--danger:#ff5252;--text:#e0ecf7;--muted:#6d8fad;--glass:rgba(10,18,32,0.92)}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);overflow-y:auto}
+
+/* Topbar */
+.topbar{background:linear-gradient(90deg,#050914,#0e1a30);border-bottom:1px solid var(--border);height:60px;display:flex;align-items:center;padding:0 32px;gap:20px;position:sticky;top:0;z-index:100;backdrop-filter:blur(16px)}
+.topbar .logo{font-size:20px;font-weight:900;letter-spacing:2.5px;background:linear-gradient(135deg,#4FC3F7,#00e676);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar .subtitle{font-size:14px;color:var(--muted);font-weight:400}
+.topbar .badge{font-size:9px;padding:4px 12px;border-radius:5px;background:#4FC3F718;color:var(--accent);border:1px solid #4FC3F733;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}
+.topbar .nav{margin-left:auto;display:flex;gap:6px}
+.topbar .nav a{font-size:13px;color:var(--muted);text-decoration:none;padding:8px 16px;border-radius:8px;transition:.2s;font-weight:500}
+.topbar .nav a:hover,.topbar .nav a.active{color:var(--accent);background:#4FC3F710}
+
+.content{max-width:1440px;margin:0 auto;padding:28px 32px 60px}
+h2{font-size:16px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin:32px 0 16px}
+h2:first-child{margin-top:4px}
+
+/* Summary cards */
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:8px}
+.env-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;position:relative;overflow:hidden;transition:.25s}
+.env-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.env-card .stripe{position:absolute;top:0;left:0;right:0;height:3px}
+.env-card .env-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.env-card .env-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.env-card .env-title{font-size:17px;font-weight:700}
+.env-card .env-type{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.env-card .env-status{position:absolute;top:18px;right:18px;font-size:10px;padding:4px 10px;border-radius:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.trained{background:#00e67618;color:#00e676;border:1px solid #00e67633}
+.random{background:#ffab0018;color:#ffab00;border:1px solid #ffab0033}
+.env-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}
+.env-stat{text-align:center;background:#0a1420;border-radius:10px;padding:12px 8px}
+.env-stat .sv{font-size:26px;font-weight:800;color:var(--accent)}
+.env-stat .sl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-top:4px}
+.env-link{display:block;margin-top:16px;text-align:center;font-size:13px;color:var(--accent);text-decoration:none;padding:10px;border:1px solid var(--border);border-radius:10px;transition:.2s;font-weight:600}
+.env-link:hover{background:#4FC3F70d;border-color:var(--accent);box-shadow:0 0 20px #4FC3F711}
+
+/* Charts */
+.charts{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:8px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;min-height:260px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.chart-title{font-size:14px;font-weight:700;color:var(--text)}
+.chart-tag{font-size:10px;padding:3px 10px;border-radius:6px;font-weight:600;letter-spacing:.4px}
+canvas.chart{width:100%;height:200px;display:block}
+
+/* Detail sections */
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:8px}
+.detail-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+.detail-head{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.detail-head .dot{width:10px;height:10px;border-radius:50%}
+.mem-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1c305522;font-size:13px}
+.mem-item .pattern{color:var(--text);font-weight:500}
+.mem-item .freq{color:var(--accent);font-weight:700;font-family:'Courier New',monospace;font-size:14px}
+.weight-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1c305522}
+.weight-label{font-size:13px;color:var(--muted)}
+.weight-val{font-size:22px;font-weight:800;font-family:'Courier New',monospace}
+
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">MARLF</div><span class="subtitle">Research Dashboard</span>
+  <div class="badge">Multi-Environment</div>
+  <div class="nav">
+    <a href="/app">🚁 Drones</a>
+    <a href="/tag">🚔 Chase</a>
+    <a href="/reference">🆘 Rescue</a>
+    <a href="/" class="active">📊 Research</a>
+  </div>
+</div>
+<div class="content">
+
+  <h2>Environment Overview</h2>
+  <div class="summary">
+    <div class="env-card">
+      <div class="stripe" style="background:linear-gradient(90deg,#00e5ff,#18ffff)"></div>
+      <div class="env-status"><span class="random" id="st-spread">Loading</span></div>
+      <div class="env-head"><div class="env-icon" style="background:#00e5ff22;color:#00e5ff">🚁</div><div><div class="env-title">Drone Fleet (Spread)</div><div class="env-type">Cooperative • 3 Agents</div></div></div>
+      <div class="env-stats"><div class="env-stat"><div class="sv" id="ep-spread">—</div><div class="sl">Episodes</div></div><div class="env-stat"><div class="sv" id="rw-spread">—</div><div class="sl">Best Reward</div></div><div class="env-stat"><div class="sv" id="mt-spread">—</div><div class="sl">Metrics</div></div></div>
+      <a href="/app" class="env-link">Open Live Demo →</a>
+    </div>
+    <div class="env-card">
+      <div class="stripe" style="background:linear-gradient(90deg,#ff1744,#ff6e40)"></div>
+      <div class="env-status"><span class="random" id="st-tag">Loading</span></div>
+      <div class="env-head"><div class="env-icon" style="background:#ff174422;color:#ff1744">🚔</div><div><div class="env-title">Pursuit Chase (Tag)</div><div class="env-type">Competitive • 4 Agents</div></div></div>
+      <div class="env-stats"><div class="env-stat"><div class="sv" id="ep-tag">—</div><div class="sl">Episodes</div></div><div class="env-stat"><div class="sv" id="rw-tag">—</div><div class="sl">Best Reward</div></div><div class="env-stat"><div class="sv" id="mt-tag">—</div><div class="sl">Metrics</div></div></div>
+      <a href="/tag" class="env-link">Open Live Demo →</a>
+    </div>
+    <div class="env-card">
+      <div class="stripe" style="background:linear-gradient(90deg,#00e676,#69f0ae)"></div>
+      <div class="env-status"><span class="random" id="st-reference">Loading</span></div>
+      <div class="env-head"><div class="env-icon" style="background:#00e67622;color:#00e676">🆘</div><div><div class="env-title">Rescue Center (Reference)</div><div class="env-type">Communication • 2 Agents</div></div></div>
+      <div class="env-stats"><div class="env-stat"><div class="sv" id="ep-reference">—</div><div class="sl">Episodes</div></div><div class="env-stat"><div class="sv" id="rw-reference">—</div><div class="sl">Best Reward</div></div><div class="env-stat"><div class="sv" id="mt-reference">—</div><div class="sl">Metrics</div></div></div>
+      <a href="/reference" class="env-link">Open Live Demo →</a>
+    </div>
+  </div>
+
+  <h2>Reward Curves</h2>
+  <div class="charts">
+    <div class="chart-card"><div class="chart-head"><span class="chart-title">Drone Fleet</span><span class="chart-tag" style="background:#00e5ff18;color:#00e5ff">spread</span></div><canvas class="chart" id="chart-spread"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><span class="chart-title">Pursuit Chase</span><span class="chart-tag" style="background:#ff174418;color:#ff1744">tag</span></div><canvas class="chart" id="chart-tag"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><span class="chart-title">Rescue Center</span><span class="chart-tag" style="background:#00e67618;color:#00e676">reference</span></div><canvas class="chart" id="chart-reference"></canvas></div>
+  </div>
+
+  <h2>Reward Evolution (A / B)</h2>
+  <div class="detail-grid">
+    <div class="detail-card"><div class="detail-head"><div class="dot" style="background:#00e5ff"></div>Drone Fleet</div><div id="rw-body-spread"><div style="color:var(--muted);font-size:13px">Loading...</div></div></div>
+    <div class="detail-card"><div class="detail-head"><div class="dot" style="background:#ff1744"></div>Pursuit Chase</div><div id="rw-body-tag"><div style="color:var(--muted);font-size:13px">Loading...</div></div></div>
+    <div class="detail-card"><div class="detail-head"><div class="dot" style="background:#00e676"></div>Rescue Center</div><div id="rw-body-reference"><div style="color:var(--muted);font-size:13px">Loading...</div></div></div>
+  </div>
+
+  <h2>Memory Patterns</h2>
+  <div class="detail-grid">
+    <div class="detail-card"><div class="detail-head"><div class="dot" style="background:#00e5ff"></div>Drone Fleet</div><div id="mem-spread"><div style="color:var(--muted);font-size:13px">Loading...</div></div></div>
+    <div class="detail-card"><div class="detail-head"><div class="dot" style="background:#ff1744"></div>Pursuit Chase</div><div id="mem-tag"><div style="color:var(--muted);font-size:13px">Loading...</div></div></div>
+    <div class="detail-card"><div class="detail-head"><div class="dot" style="background:#00e676"></div>Rescue Center</div><div id="mem-reference"><div style="color:var(--muted);font-size:13px">Loading...</div></div></div>
+  </div>
+
+</div>
+<script>
+const SCENARIOS = [
+  {key:'app', id:'spread', color:'#00e5ff', label:'Drone Fleet'},
+  {key:'tag', id:'tag', color:'#ff1744', label:'Pursuit Chase'},
+  {key:'reference', id:'reference', color:'#00e676', label:'Rescue Center'},
+];
+
+async function loadAll(){for(const s of SCENARIOS){loadStatus(s);loadMetrics(s);loadRewardState(s);loadMemory(s);}}
+
+async function loadStatus(s){
+  try{
+    const d=await(await fetch(`/api/${s.key}/status`)).json();
+    const stEl=document.getElementById('st-'+s.id);
+    if(d.has_trained_model){stEl.className='trained';stEl.textContent='✓ Trained';}else{stEl.className='random';stEl.textContent='○ Random';}
+    document.getElementById('ep-'+s.id).textContent=d.episode||'0';
+    const best=d.best_reward||0;
+    document.getElementById('rw-'+s.id).textContent=typeof best==='number'?best.toFixed(1):best;
+    document.getElementById('mt-'+s.id).textContent=d.total_metrics||'0';
+  }catch(e){document.getElementById('st-'+s.id).textContent='Offline';}
+}
+
+async function loadMetrics(s){
+  try{const d=await(await fetch(`/api/${s.key}/metrics`)).json();const rewards=d.rewards||[];if(rewards.length>0)drawChart('chart-'+s.id,rewards,s.color);else drawEmpty('chart-'+s.id);}catch(e){drawEmpty('chart-'+s.id);}
+}
+
+function drawChart(canvasId,data,color){
+  const c=document.getElementById(canvasId);c.width=c.clientWidth*2;c.height=c.clientHeight*2;
+  const ctx=c.getContext('2d');ctx.scale(2,2);const W=c.clientWidth,H=c.clientHeight;
+  const smooth=[];const win=Math.max(1,Math.floor(data.length/80));
+  for(let i=0;i<data.length;i+=win){const chunk=data.slice(i,i+win);smooth.push(chunk.reduce((a,b)=>a+b,0)/chunk.length);}
+  const mn=Math.min(...smooth),mx=Math.max(...smooth),range=mx-mn||1;
+  const pad={t:10,b:24,l:42,r:10},plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
+  ctx.fillStyle='#080e1a';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#1c305522';ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=pad.t+(plotH/4)*i;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();ctx.fillStyle='#6d8fad';ctx.font='9px Inter';ctx.textAlign='right';ctx.fillText((mx-(range/4)*i).toFixed(1),pad.l-6,y+3);}
+  const grad=ctx.createLinearGradient(0,pad.t,0,H-pad.b);grad.addColorStop(0,color+'33');grad.addColorStop(1,color+'05');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(pad.l,H-pad.b);
+  smooth.forEach((v,i)=>{const x=pad.l+(i/(smooth.length-1))*plotW;const y=pad.t+(1-(v-mn)/range)*plotH;ctx.lineTo(x,y);});
+  ctx.lineTo(pad.l+plotW,H-pad.b);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+  smooth.forEach((v,i)=>{const x=pad.l+(i/(smooth.length-1))*plotW;const y=pad.t+(1-(v-mn)/range)*plotH;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.stroke();
+  if(smooth.length>0){const lx=pad.l+plotW,ly=pad.t+(1-(smooth[smooth.length-1]-mn)/range)*plotH;ctx.fillStyle=color;ctx.beginPath();ctx.arc(lx,ly,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(lx,ly,2,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#6d8fad';ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(`${data.length} episodes`,W/2,H-6);
+}
+
+function drawEmpty(canvasId){const c=document.getElementById(canvasId);c.width=c.clientWidth*2;c.height=c.clientHeight*2;const ctx=c.getContext('2d');ctx.scale(2,2);ctx.fillStyle='#080e1a';ctx.fillRect(0,0,c.clientWidth,c.clientHeight);ctx.fillStyle='#6d8fad44';ctx.font='14px Inter';ctx.textAlign='center';ctx.fillText('No training data yet',c.clientWidth/2,c.clientHeight/2);}
+
+async function loadRewardState(s){
+  try{
+    const d=await(await fetch(`/api/${s.key}/reward-state`)).json();const el=document.getElementById('rw-body-'+s.id);
+    if(!d.alpha&&!d.beta){el.innerHTML='<div style="color:var(--muted);font-size:13px">No reward data</div>';return;}
+    el.innerHTML=`<div class="weight-row"><span class="weight-label">a (LLM weight)</span><span class="weight-val" style="color:${s.color}">${(d.alpha||0).toFixed(4)}</span></div>
+      <div class="weight-row"><span class="weight-label">b (Memory weight)</span><span class="weight-val" style="color:${s.color}">${(d.beta||0).toFixed(4)}</span></div>
+      <div class="weight-row"><span class="weight-label">a history</span><span class="weight-val" style="color:var(--muted);font-size:13px">${(d.alpha_history||[]).length} points</span></div>
+      <div class="weight-row"><span class="weight-label">b history</span><span class="weight-val" style="color:var(--muted);font-size:13px">${(d.beta_history||[]).length} points</span></div>`;
+  }catch(e){}
+}
+
+async function loadMemory(s){
+  try{
+    const d=await(await fetch(`/api/${s.key}/memory`)).json();const el=document.getElementById('mem-'+s.id);
+    if(!d.patterns||d.patterns.length===0){el.innerHTML='<div style="color:var(--muted);font-size:13px">No patterns detected</div>';return;}
+    let html=d.patterns.slice(0,6).map(p=>`<div class="mem-item"><span class="pattern">${p.pattern||p.description||'Pattern'}</span><span class="freq">×${p.frequency}</span></div>`).join('');
+    html+=`<div style="margin-top:10px;font-size:12px;color:var(--muted)">${d.total} total • ${d.total_stored||0} stored • ${d.total_rejected||0} rejected</div>`;
+    el.innerHTML=html;
+  }catch(e){}
+}
+
+loadAll();
+</script>
+</body>
+</html>

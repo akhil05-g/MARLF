@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARLF — Rescue Coordination</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#041210;--surface:#0a1f1a;--card:#122e26;--border:#1a4d3e;--accent:#00e676;--accent2:#ffab00;--accent3:#00b0ff;--danger:#ff5252;--text:#e0f2ef;--muted:#5c9e89;--glass:rgba(8,28,22,0.88)}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text)}
+
+.topbar{background:linear-gradient(90deg,#031210,#0a2e24);border-bottom:1px solid var(--border);height:58px;display:flex;align-items:center;padding:0 28px;gap:18px}
+.topbar .logo{font-size:18px;font-weight:900;letter-spacing:2px;background:linear-gradient(135deg,var(--accent),#69f0ae);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar .subtitle{font-size:13px;color:var(--muted)}
+.topbar .badge{font-size:9px;padding:4px 10px;border-radius:5px;background:#00e6761a;color:var(--accent);border:1px solid #00e67633;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.topbar .nav{margin-left:auto;display:flex;gap:5px}
+.topbar .nav a{font-size:13px;color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:8px;transition:.15s;font-weight:500}
+.topbar .nav a:hover,.topbar .nav a.active{color:var(--accent);background:#00e6760d}
+
+.main{display:grid;grid-template-columns:1fr 320px;height:calc(100vh - 58px);overflow:hidden}
+
+.map-wrap{position:relative;overflow:hidden}
+#map{width:100%;height:100%;display:block}
+.hud{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:8px}
+.hud-item{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:10px;padding:10px 16px}
+.hud-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:2px}
+.hud-val{font-size:22px;font-weight:800;color:var(--accent)}
+
+.controls{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:12px;padding:8px 12px}
+.btn{padding:8px 18px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);cursor:pointer;font:600 12px/1 'Inter',sans-serif;transition:.15s}
+.btn:hover{border-color:var(--accent);background:#00e6760d}
+.btn.go{background:linear-gradient(135deg,#1b5e20,#2e7d32);border-color:#388e3c;font-weight:700}
+.btn.active{border-color:var(--accent);box-shadow:0 0 10px #00e67622}
+.btn.stop{border-color:var(--danger);color:var(--danger)}
+
+.tip{position:absolute;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--accent);border-radius:12px;padding:16px 20px;font-size:13px;min-width:240px;z-index:50;box-shadow:0 16px 48px rgba(0,0,0,.7);display:none}
+.tip.on{display:block}
+.tip-head{font-size:15px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.tip-close{margin-left:auto;cursor:pointer;color:var(--muted);font-size:14px}
+.tip-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1a4d3e33}
+.tip-l{color:var(--muted);font-size:12px}.tip-v{font-weight:600;font-family:'Courier New',monospace;font-size:13px}
+.tip-section{margin-top:8px;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:.6px}
+
+/* Comm link animation */
+@keyframes commPulse{0%{opacity:.3}50%{opacity:.8}100%{opacity:.3}}
+
+.panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sec{border-bottom:1px solid var(--border)}
+.sec-head{padding:12px 16px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.sec-body{padding:10px 16px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--card);border-radius:10px;padding:14px 10px;text-align:center}
+.kpi .v{font-size:24px;font-weight:800}.kpi .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+.good{color:var(--accent)}.info{color:var(--accent3)}.bad{color:var(--danger)}.mid{color:var(--accent2)}
+
+.unit{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:10px;margin-bottom:6px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.unit:hover{border-color:var(--accent)}
+.unit-ico{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.unit-info{flex:1}.unit-nm{font-size:14px;font-weight:600}.unit-st{font-size:10px;color:var(--muted)}
+.unit-rw{font:700 14px 'Courier New',monospace}
+
+/* Comm panel */
+.comm{background:var(--card);border-radius:10px;padding:12px;margin-bottom:6px;border-left:3px solid var(--accent3)}
+.comm-head{font-size:11px;font-weight:600;color:var(--accent3);margin-bottom:4px}
+.comm-body{font-size:12px;color:var(--muted)}
+
+.logs{flex:1;overflow-y:auto;padding:10px 16px}
+.log{font-size:12px;padding:4px 0;border-bottom:1px solid #122e2611;display:flex;gap:8px}
+.log-t{color:var(--muted);font-family:monospace;white-space:nowrap;font-size:11px}
+.log-m.ok{color:var(--accent)}.log-m.inf{color:var(--accent3)}.log-m.wrn{color:var(--accent2)}.log-m.alert{color:var(--danger)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">MARLF</div><span class="subtitle">Rescue Coordination Center</span>
+  <div class="badge">Communication AI</div>
+  <div class="nav">
+    <a href="/app">Drones</a>
+    <a href="/tag">Chase</a>
+    <a href="/reference" class="active">Rescue</a>
+    <a href="/">Research</a>
+  </div>
+</div>
+<div class="main">
+  <div class="map-wrap">
+    <canvas id="map"></canvas>
+    <div class="hud">
+      <div class="hud-item"><div class="hud-label">Operation</div><div class="hud-val" id="hMission">Standby</div></div>
+      <div class="hud-item"><div class="hud-label">Step</div><div class="hud-val" id="hStep">0/25</div></div>
+    </div>
+    <div class="controls">
+      <button class="btn go" id="bGo" onclick="deploy()">Begin Rescue</button>
+      <button class="btn" onclick="step1()">Step</button>
+      <button class="btn" onclick="reset()">Reset</button>
+      <button class="btn" id="bLoop" onclick="togLoop()">Loop</button>
+      <input type="range" id="spd" min="1" max="15" value="6" style="width:50px;accent-color:var(--accent)">
+    </div>
+    <div class="tip" id="tip">
+      <div class="tip-head"><span id="tIco"></span><span id="tNm"></span><span class="tip-close" onclick="closeTip()">X</span></div>
+      <div id="tBody"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="sec"><div class="sec-head">Rescue KPIs</div>
+      <div class="sec-body"><div class="kpis">
+        <div class="kpi"><div class="v good" id="kReach">—</div><div class="l">Target Dist</div></div>
+        <div class="kpi"><div class="v info" id="kComm">Active</div><div class="l">Comm Link</div></div>
+        <div class="kpi"><div class="v mid" id="kCoord">0%</div><div class="l">Coordination</div></div>
+        <div class="kpi"><div class="v good" id="kSuccess">No</div><div class="l">Rescued</div></div>
+      </div></div>
+    </div>
+    <div class="sec"><div class="sec-head">Teams</div><div class="sec-body" id="fleet"></div></div>
+    <div class="sec"><div class="sec-head">Comm Channel</div><div class="sec-body" id="commPanel"></div></div>
+    <div class="sec" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div class="sec-head">Operations Log</div>
+      <div class="logs" id="logBox"></div>
+    </div>
+  </div>
+</div>
+<script>
+const TEAM_C=['#00e676','#00b0ff','#ffab00'],TEAM_N=['Rescue Alpha','Rescue Bravo','Rescue Charlie'],TGT_C='#ff5252',ACT=['Idle','West','East','South','North'];
+let F=[],ci=0,play=false,loop=false,anim=null,cur=null,ents=[];
+const C=document.getElementById('map'),X=C.getContext('2d');
+function sz(){C.width=C.clientWidth;C.height=C.clientHeight}
+window.addEventListener('resize',sz);
+
+async function init(){
+  sz();
+  try{
+    const s=await(await fetch('/api/reference/status')).json();
+    if(s.loaded){
+      log('Rescue coordination online','inf');
+      log(s.agents.length+' teams deployed','inf');
+      buildTeams(s.agents);loadEp();
+    }
+  }catch(e){log('Server offline','wrn')}
+}
+
+function buildTeams(agents){
+  let html='';
+  agents.forEach((a,i)=>{
+    const c=TEAM_C[i%3];
+    html+=`<div class="unit" onclick="focusUnit(${i})"><div class="unit-ico" style="background:${c}">R${i+1}</div><div class="unit-info"><div class="unit-nm">${TEAM_N[i]||'Team '+(i+1)}</div><div class="unit-st" id="ds${i}">Searching</div></div><div class="unit-rw" id="dr${i}">0.00</div></div>`;
+  });
+  document.getElementById('fleet').innerHTML=html;
+  // Init comm panel
+  document.getElementById('commPanel').innerHTML=`<div class="comm"><div class="comm-head">Inter-Team Channel</div><div class="comm-body" id="commMsg">Waiting for signals...</div></div>`;
+}
+
+async function loadEp(){
+  try{const d=await(await fetch('/api/reference/episode')).json();F=d.frames||[];ci=0;if(F[0])draw(F[0]);document.getElementById('hMission').textContent='Ready';}catch(e){}
+}
+
+function draw(f){
+  if(!f)return;cur=f;ents=[];
+  const W=C.width,H=C.height,S=Math.min(W,H)*0.3,cx=W/2,cy=H/2;
+  X.fillStyle='#041210';X.fillRect(0,0,W,H);
+
+  // Terrain grid
+  X.strokeStyle='#0d2e2422';X.lineWidth=1;
+  for(let i=-8;i<=8;i++){X.beginPath();X.moveTo(cx+i*S/3,0);X.lineTo(cx+i*S/3,H);X.stroke();X.beginPath();X.moveTo(0,cy+i*S/3);X.lineTo(W,cy+i*S/3);X.stroke();}
+
+  // Rescue zones (landmarks = targets to find)
+  const targets=Object.entries(f.landmarks||{});
+  targets.forEach(([id,lm],i)=>{
+    const x=cx+lm.x*S,y=cy+lm.y*S;
+    // SOS pulse
+    const pulse=Math.sin(Date.now()/400)*8;
+    const g=X.createRadialGradient(x,y,0,x,y,22+pulse);
+    g.addColorStop(0,TGT_C+'55');g.addColorStop(0.5,TGT_C+'22');g.addColorStop(1,'transparent');
+    X.fillStyle=g;X.beginPath();X.arc(x,y,28+pulse,0,Math.PI*2);X.fill();
+    // Cross
+    X.strokeStyle=TGT_C;X.lineWidth=3;
+    X.beginPath();X.moveTo(x-8,y);X.lineTo(x+8,y);X.stroke();
+    X.beginPath();X.moveTo(x,y-8);X.lineTo(x,y+8);X.stroke();
+    // Label
+    X.fillStyle=TGT_C;X.font='bold 8px Inter';X.textAlign='center';
+    X.fillText('SOS '+(i+1),x,y+22);
+    ents.push({type:'target',id,i,x,y,r:20,data:lm});
+  });
+
+  // Rescue teams
+  const agents=Object.entries(f.positions||{});
+  let totalDist=0,rescued=false,teamCoord=0;
+
+  agents.forEach(([aid,p],i)=>{
+    const x=cx+p.x*S,y=cy+p.y*S,c=TEAM_C[i%3];
+    // Comm range circle
+    X.beginPath();X.arc(x,y,40,0,Math.PI*2);X.fillStyle=c+'08';X.fill();
+    X.strokeStyle=c+'22';X.lineWidth=1;X.setLineDash([3,3]);X.stroke();X.setLineDash([]);
+
+    // Team shape — rounded square
+    const sz=10;
+    X.beginPath();X.roundRect(x-sz,y-sz,sz*2,sz*2,4);
+    X.fillStyle=c;X.fill();X.strokeStyle='#fff';X.lineWidth=1.5;X.stroke();
+    X.fillStyle='#fff';X.font='bold 7px Inter';X.textAlign='center';
+    X.fillText('R'+(i+1),x,y+3);
+    X.fillStyle=c;X.font='bold 7px Inter';X.fillText(TEAM_N[i]||'Team',x,y+18);
+
+    // Comm links between teams
+    agents.forEach(([bid,bp],j)=>{
+      if(j<=i)return;
+      const bx=cx+bp.x*S,by=cy+bp.y*S;
+      const d=Math.sqrt((p.x-bp.x)**2+(p.y-bp.y)**2);
+      if(d<1.2){
+        // Active comm link
+        const alpha=Math.max(0.1,0.6-d*0.4);
+        X.strokeStyle=`rgba(0,176,255,${alpha})`;X.lineWidth=2;
+        X.setLineDash([4,3]);X.beginPath();X.moveTo(x,y);X.lineTo(bx,by);X.stroke();X.setLineDash([]);
+        // Comm indicator dot at midpoint
+        const mx=(x+bx)/2,my2=(y+by)/2;
+        X.fillStyle='#00b0ff';X.beginPath();X.arc(mx,my2,3,0,Math.PI*2);X.fill();
+        teamCoord+=10;
+      }
+    });
+
+    // Line to assigned target (nearest)
+    let minD=Infinity;
+    targets.forEach(([tid,t])=>{const d=Math.sqrt((p.x-t.x)**2+(p.y-t.y)**2);if(d<minD)minD=d;});
+    totalDist+=minD;
+    if(minD<0.25)rescued=true;
+
+    // Velocity
+    if(p.vx!==undefined){X.strokeStyle=c+'44';X.lineWidth=1.5;X.beginPath();X.moveTo(x,y);X.lineTo(x+p.vx*20,y+p.vy*20);X.stroke();}
+
+    const ds=document.getElementById('ds'+i),dr=document.getElementById('dr'+i);
+    if(ds){const a=f.actions?.[aid];ds.textContent=a?a.name:'Searching';}
+    if(dr){const r=f.total_rewards?.[aid]||0;dr.textContent=r.toFixed(2);dr.style.color=r>=0?'var(--accent)':'var(--danger)';}
+    ents.push({type:'team',id:aid,i,x,y,r:14,data:p,color:c});
+  });
+
+  // KPIs
+  const na=agents.length||1;
+  document.getElementById('kReach').textContent=(totalDist/na).toFixed(2);
+  const commStatus=teamCoord>0?'Active':'Silent';
+  document.getElementById('kComm').textContent=commStatus;
+  document.getElementById('kComm').style.color=teamCoord>0?'var(--accent3)':'var(--danger)';
+  document.getElementById('kCoord').textContent=Math.min(100,teamCoord)+'%';
+  document.getElementById('kSuccess').textContent=rescued?'YES':'No';
+  document.getElementById('kSuccess').style.color=rescued?'var(--accent)':'var(--accent2)';
+  document.getElementById('hStep').textContent=ci+'/'+F.length;
+
+  // Update comm channel
+  const cm=document.getElementById('commMsg');
+  if(teamCoord>0){
+    const msgs=['Sharing target locations...','Coordinating approach vectors...','Relaying position data...','Signal lock confirmed...'];
+    cm.textContent=msgs[f.step%msgs.length];cm.style.color='var(--accent3)';
+  }else{cm.textContent='No active comm links';cm.style.color='var(--muted)';}
+}
+
+// Click
+C.addEventListener('click',function(e){
+  const r=C.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  let hit=null;for(const en of ents){if((mx-en.x)**2+(my-en.y)**2<=en.r*en.r*3){hit=en;break;}}
+  if(hit)showTip(hit,e.clientX,e.clientY);else closeTip();
+});
+
+function showTip(e,mx,my){
+  const t=document.getElementById('tip'),b=document.getElementById('tBody');
+  document.getElementById('tIco').style.color=e.type==='target'?TGT_C:e.color;
+  document.getElementById('tIco').textContent=e.type==='target'?'+':'R';
+  if(e.type==='target'){
+    document.getElementById('tNm').textContent='SOS Point '+(e.i+1);
+    t.style.borderColor=TGT_C;
+    let nearT='—',nearN='—';
+    Object.entries(cur.positions||{}).forEach(([aid,p],i)=>{const d=Math.sqrt((p.x-e.data.x)**2+(p.y-e.data.y)**2);if(d<parseFloat(nearT)||nearT==='—'){nearT=d.toFixed(3);nearN=TEAM_N[i];}});
+    b.innerHTML=`<div class="tip-row"><span class="tip-l">Coordinates</span><span class="tip-v">${e.data.x.toFixed(3)}, ${e.data.y.toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Priority</span><span class="tip-v" style="color:${TGT_C}">Critical</span></div>
+      <div class="tip-row"><span class="tip-l">Nearest Team</span><span class="tip-v">${nearN} (${nearT})</span></div>
+      <div class="tip-row"><span class="tip-l">Status</span><span class="tip-v" style="color:${parseFloat(nearT)<0.3?'var(--accent)':'var(--accent2)'}">${parseFloat(nearT)<0.3?'Rescued':'Awaiting'}</span></div>
+      <div style="margin-top:4px;font-size:9px;color:var(--muted)">Teams must communicate to coordinate rescue of this target.</div>`;
+  }else{
+    document.getElementById('tNm').textContent=TEAM_N[e.i]||'Team';
+    t.style.borderColor=e.color;
+    const f=cur,a=f.actions?.[e.id],v=f.values?.[e.id],pr=f.action_probs?.[e.id];
+    let h=`<div class="tip-row"><span class="tip-l">Role</span><span class="tip-v" style="color:${e.color}">Rescue Team</span></div>
+      <div class="tip-row"><span class="tip-l">Position</span><span class="tip-v">${e.data.x.toFixed(3)}, ${e.data.y.toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Velocity</span><span class="tip-v">${(e.data.vx||0).toFixed(3)}, ${(e.data.vy||0).toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Action</span><span class="tip-v">${a?a.name:'—'}</span></div>
+      <div class="tip-row"><span class="tip-l">AI Value</span><span class="tip-v">${v!==undefined?v.toFixed(3):'—'}</span></div>
+      <div class="tip-row"><span class="tip-l">Step Reward</span><span class="tip-v">${(f.rewards?.[e.id]||0).toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Total Score</span><span class="tip-v">${(f.total_rewards?.[e.id]||0).toFixed(2)}</span></div>`;
+    // Check comm with other teams
+    const others=Object.entries(cur.positions||{}).filter(([aid])=>aid!==e.id);
+    h+=`<div class="tip-section">Comm Links</div>`;
+    others.forEach(([aid,p],j)=>{
+      const d=Math.sqrt((e.data.x-p.x)**2+(e.data.y-p.y)**2);
+      const status=d<1.2?'Connected':'Out of Range';
+      const col=d<1.2?'var(--accent3)':'var(--danger)';
+      h+=`<div class="tip-row"><span class="tip-l">${TEAM_N[j+1]||aid}</span><span class="tip-v" style="color:${col}">${status} (${d.toFixed(2)})</span></div>`;
+    });
+    if(pr){h+=`<div class="tip-section">Decision Weights</div>`;h+=pr.slice(0,5).map((p,j)=>`<div class="tip-row"><span class="tip-l">${ACT[j]||j}</span><span class="tip-v" style="color:${p>.2?'var(--accent)':'inherit'}">${(p*100).toFixed(1)}%</span></div>`).join('');}
+    b.innerHTML=h;
+  }
+  const ar=document.querySelector('.map-wrap').getBoundingClientRect();
+  t.style.left=Math.min(mx-ar.left+10,ar.width-230)+'px';
+  t.style.top=Math.min(my-ar.top+10,ar.height-260)+'px';
+  t.classList.add('on');
+}
+function closeTip(){document.getElementById('tip').classList.remove('on');document.getElementById('tip').style.borderColor='var(--accent)';}
+function focusUnit(i){const e=ents.find(e=>e.type==='team'&&e.i===i);if(e){const r=C.getBoundingClientRect();showTip(e,r.left+e.x,r.top+e.y);}}
+
+function deploy(){if(play){stopPlay();return}if(!F.length)return;play=true;document.getElementById('bGo').textContent='Abort';document.getElementById('bGo').classList.add('stop');document.getElementById('bGo').classList.remove('go');document.getElementById('hMission').textContent='Active';log('Rescue operation launched','ok');run();}
+function stopPlay(){play=false;document.getElementById('bGo').textContent='Begin Rescue';document.getElementById('bGo').classList.remove('stop');document.getElementById('bGo').classList.add('go');document.getElementById('hMission').textContent='Paused';if(anim)cancelAnimationFrame(anim);}
+function run(){if(!play)return;draw(F[ci]);ci++;if(ci>=F.length){if(loop){ci=0;loadEp();}else{stopPlay();document.getElementById('hMission').textContent='Complete';log('Operation complete','ok');return;}}setTimeout(()=>{anim=requestAnimationFrame(run)},1000/parseInt(document.getElementById('spd').value));}
+function step1(){if(ci<F.length){draw(F[ci]);ci++}}
+function reset(){stopPlay();ci=0;loadEp();document.getElementById('logBox').innerHTML='';log('Reset','inf');}
+function togLoop(){loop=!loop;document.getElementById('bLoop').classList.toggle('active',loop);}
+function log(m,t=''){const el=document.getElementById('logBox');const ts=new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});el.innerHTML=`<div class="log"><span class="log-t">${ts}</span><span class="log-m ${t}">${m}</span></div>`+el.innerHTML;if(el.children.length>40)el.removeChild(el.lastChild);}
+init();
+</script>
+</body>
+</html>

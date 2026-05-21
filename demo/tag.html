@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARLF — Pursuit Interceptor</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0007;--surface:#150a1a;--card:#1f1028;--border:#3a1f50;--accent:#ff1744;--accent2:#2979ff;--accent3:#00e676;--warn:#ffab00;--text:#f0e6f6;--muted:#8a6d9e;--glass:rgba(20,8,28,0.88)}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text)}
+
+.topbar{background:linear-gradient(90deg,#0a0007,#1a0e22);border-bottom:1px solid var(--border);height:58px;display:flex;align-items:center;padding:0 28px;gap:18px}
+.topbar .logo{font-size:18px;font-weight:900;letter-spacing:2px;background:linear-gradient(135deg,var(--accent),#ff6e40);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar .subtitle{font-size:13px;color:var(--muted)}
+.topbar .badge{font-size:9px;padding:4px 10px;border-radius:5px;background:#ff17441a;color:var(--accent);border:1px solid #ff174433;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.topbar .nav{margin-left:auto;display:flex;gap:5px}
+.topbar .nav a{font-size:13px;color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:8px;transition:.15s;font-weight:500}
+.topbar .nav a:hover,.topbar .nav a.active{color:var(--accent);background:#ff17440d}
+
+.main{display:grid;grid-template-columns:1fr 320px;height:calc(100vh - 58px);overflow:hidden}
+
+.map-wrap{position:relative;overflow:hidden}
+#map{width:100%;height:100%;display:block}
+.hud{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:8px}
+.hud-item{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:10px;padding:10px 16px}
+.hud-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:2px}
+.hud-val{font-size:22px;font-weight:800;color:var(--accent)}
+
+.controls{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:12px;padding:8px 12px}
+.btn{padding:8px 18px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);cursor:pointer;font:600 12px/1 'Inter',sans-serif;transition:.15s}
+.btn:hover{border-color:var(--accent);background:#ff17440d}
+.btn.go{background:linear-gradient(135deg,#b71c1c,#c62828);border-color:#d32f2f;font-weight:700}
+.btn.active{border-color:var(--accent);box-shadow:0 0 10px #ff174422}
+.btn.stop{border-color:var(--accent3);color:var(--accent3)}
+
+.tip{position:absolute;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--accent);border-radius:12px;padding:16px 20px;font-size:13px;min-width:240px;z-index:50;box-shadow:0 16px 48px rgba(0,0,0,.7);display:none}
+.tip.on{display:block}
+.tip-head{font-size:15px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.tip-close{margin-left:auto;cursor:pointer;color:var(--muted);font-size:14px}
+.tip-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #3a1f5033}
+.tip-l{color:var(--muted);font-size:12px}.tip-v{font-weight:600;font-family:'Courier New',monospace;font-size:13px}
+.tip-section{margin-top:8px;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:.6px}
+
+.panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sec{border-bottom:1px solid var(--border)}
+.sec-head{padding:12px 16px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.sec-body{padding:10px 16px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--card);border-radius:10px;padding:14px 10px;text-align:center}
+.kpi .v{font-size:24px;font-weight:800}.kpi .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+.good{color:var(--accent3)}.info{color:var(--accent2)}.bad{color:var(--accent)}.mid{color:var(--warn)}
+
+.unit{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:10px;margin-bottom:6px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.unit:hover{border-color:var(--accent2)}
+.unit-ico{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.unit-info{flex:1}.unit-nm{font-size:14px;font-weight:600}.unit-st{font-size:10px;color:var(--muted)}
+.unit-rw{font:700 14px 'Courier New',monospace}
+
+.logs{flex:1;overflow-y:auto;padding:10px 16px}
+.log{font-size:12px;padding:4px 0;border-bottom:1px solid #1f102811;display:flex;gap:8px}
+.log-t{color:var(--muted);font-family:monospace;white-space:nowrap;font-size:11px}
+.log-m.ok{color:var(--accent3)}.log-m.inf{color:var(--accent2)}.log-m.wrn{color:var(--warn)}.log-m.alert{color:var(--accent)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">MARLF</div><span class="subtitle">Pursuit Interceptor</span>
+  <div class="badge">Adversarial AI</div>
+  <div class="nav">
+    <a href="/app">Drones</a>
+    <a href="/tag" class="active">Chase</a>
+    <a href="/reference">Rescue</a>
+    <a href="/">Research</a>
+  </div>
+</div>
+<div class="main">
+  <div class="map-wrap">
+    <canvas id="map"></canvas>
+    <div class="hud">
+      <div class="hud-item"><div class="hud-label">Pursuit</div><div class="hud-val" id="hMission">Standby</div></div>
+      <div class="hud-item"><div class="hud-label">Step</div><div class="hud-val" id="hStep">0/25</div></div>
+    </div>
+    <div class="controls">
+      <button class="btn go" id="bGo" onclick="deploy()">Start Pursuit</button>
+      <button class="btn" onclick="step1()">Step</button>
+      <button class="btn" onclick="reset()">Reset</button>
+      <button class="btn" id="bLoop" onclick="togLoop()">Loop</button>
+      <input type="range" id="spd" min="1" max="15" value="6" style="width:50px;accent-color:var(--accent)">
+    </div>
+    <div class="tip" id="tip">
+      <div class="tip-head"><span id="tIco"></span><span id="tNm"></span><span class="tip-close" onclick="closeTip()">X</span></div>
+      <div id="tBody"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="sec"><div class="sec-head">Pursuit KPIs</div>
+      <div class="sec-body"><div class="kpis">
+        <div class="kpi"><div class="v bad" id="kDist">—</div><div class="l">Chase Dist</div></div>
+        <div class="kpi"><div class="v info" id="kSpd">—</div><div class="l">Avg Speed</div></div>
+        <div class="kpi"><div class="v good" id="kEnc">0</div><div class="l">Encircle %</div></div>
+        <div class="kpi"><div class="v mid" id="kCatch">No</div><div class="l">Captured</div></div>
+      </div></div>
+    </div>
+    <div class="sec"><div class="sec-head">Units</div><div class="sec-body" id="fleet"></div></div>
+    <div class="sec" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div class="sec-head">Pursuit Log</div>
+      <div class="logs" id="logBox"></div>
+    </div>
+  </div>
+</div>
+<script>
+const PRED_C=['#2979ff','#ff9100','#00e676'],PREY_C='#ff1744',ACT=['Idle','West','East','South','North'];
+const PRED_N=['Unit A','Unit B','Unit C'],PREY_N='Suspect';
+let F=[],ci=0,play=false,loop=false,anim=null,cur=null,ents=[];
+const C=document.getElementById('map'),X=C.getContext('2d');
+function sz(){C.width=C.clientWidth;C.height=C.clientHeight}
+window.addEventListener('resize',sz);
+
+async function init(){
+  sz();
+  try{
+    const s=await(await fetch('/api/tag/status')).json();
+    if(s.loaded){
+      log('Pursuit system online','inf');
+      log(s.agents.length+' units deployed','inf');
+      buildUnits(s.agents);loadEp();
+    }
+  }catch(e){log('Server offline','wrn')}
+}
+
+function buildUnits(agents){
+  // In tag: adversary_0..2 are predators, agent_0 is prey
+  let html='';
+  agents.forEach((a,i)=>{
+    const isPrey=a.includes('agent_');
+    const nm=isPrey?PREY_N:PRED_N[i]||('Unit '+i);
+    const c=isPrey?PREY_C:PRED_C[i%3];
+    const icon=isPrey?'!':'P';
+    html+=`<div class="unit" onclick="focusUnit(${i})"><div class="unit-ico" style="background:${c}">${icon}</div><div class="unit-info"><div class="unit-nm">${nm}</div><div class="unit-st" id="ds${i}">${isPrey?'Evading':'Pursuing'}</div></div><div class="unit-rw" id="dr${i}">0.00</div></div>`;
+  });
+  document.getElementById('fleet').innerHTML=html;
+}
+
+async function loadEp(){
+  try{const d=await(await fetch('/api/tag/episode')).json();F=d.frames||[];ci=0;if(F[0])draw(F[0]);document.getElementById('hMission').textContent='Ready';}catch(e){}
+}
+
+function draw(f){
+  if(!f)return;cur=f;ents=[];
+  const W=C.width,H=C.height,S=Math.min(W,H)*0.28,cx=W/2,cy=H/2;
+  X.fillStyle='#0a0007';X.fillRect(0,0,W,H);
+
+  // Dark grid with danger vibe
+  X.strokeStyle='#2a0f3522';X.lineWidth=1;
+  for(let i=-8;i<=8;i++){X.beginPath();X.moveTo(cx+i*S/4,0);X.lineTo(cx+i*S/4,H);X.stroke();X.beginPath();X.moveTo(0,cy+i*S/4);X.lineTo(W,cy+i*S/4);X.stroke();}
+
+  // Obstacles (landmarks)
+  Object.entries(f.landmarks||{}).forEach(([id,lm],i)=>{
+    const x=cx+lm.x*S,y=cy+lm.y*S;
+    X.fillStyle='#3a1f5066';X.beginPath();X.arc(x,y,14,0,Math.PI*2);X.fill();
+    X.strokeStyle='#5c3d7a';X.lineWidth=2;X.stroke();
+    X.fillStyle='#5c3d7a';X.font='7px Inter';X.textAlign='center';X.fillText('OBS',x,y+3);
+    ents.push({type:'obstacle',id,i,x,y,r:14,data:lm});
+  });
+
+  // Agents
+  const agents=Object.entries(f.positions||{});
+  let preyPos=null,totalDist=0,avgSpd=0,caught=false;
+
+  // Find prey first
+  agents.forEach(([aid,p])=>{if(aid.includes('agent_'))preyPos=p;});
+
+  agents.forEach(([aid,p],i)=>{
+    const x=cx+p.x*S,y=cy+p.y*S;
+    const isPrey=aid.includes('agent_');
+    const c=isPrey?PREY_C:PRED_C[i%3];
+    const spd=Math.sqrt((p.vx||0)**2+(p.vy||0)**2);
+    avgSpd+=spd;
+
+    if(isPrey){
+      // Prey — pulsing red danger circle
+      const g=X.createRadialGradient(x,y,0,x,y,24+Math.sin(Date.now()/200)*6);
+      g.addColorStop(0,PREY_C+'55');g.addColorStop(1,'transparent');
+      X.fillStyle=g;X.beginPath();X.arc(x,y,30,0,Math.PI*2);X.fill();
+      // Prey body
+      X.beginPath();X.arc(x,y,10,0,Math.PI*2);X.fillStyle=PREY_C;X.fill();
+      X.strokeStyle='#fff';X.lineWidth=2;X.stroke();
+      X.fillStyle='#fff';X.font='bold 8px Inter';X.textAlign='center';X.fillText('!',x,y+3);
+      X.fillStyle=PREY_C;X.font='bold 7px Inter';X.fillText('SUSPECT',x,y+20);
+    }else{
+      // Predator — shield shape
+      const ang=Math.atan2(p.vy||0,p.vx||0);
+      X.save();X.translate(x,y);X.rotate(ang);
+      // Body
+      X.beginPath();X.moveTo(12,0);X.lineTo(-6,-8);X.lineTo(-3,0);X.lineTo(-6,8);X.closePath();
+      X.fillStyle=c;X.fill();X.strokeStyle='#fff';X.lineWidth=1.5;X.stroke();
+      X.restore();
+      X.fillStyle='#fff';X.font='bold 7px Inter';X.textAlign='center';X.fillText(PRED_N[i]||'Unit',x,y+16);
+
+      // Chase line to prey
+      if(preyPos){
+        const px=cx+preyPos.x*S,py=cy+preyPos.y*S;
+        const dist=Math.sqrt((p.x-preyPos.x)**2+(p.y-preyPos.y)**2);
+        totalDist+=dist;
+        X.strokeStyle=c+'44';X.lineWidth=1;X.setLineDash([3,4]);X.beginPath();X.moveTo(x,y);X.lineTo(px,py);X.stroke();X.setLineDash([]);
+        // Dist label
+        X.fillStyle=c+'aa';X.font='8px Inter';X.fillText(dist.toFixed(2),(x+px)/2,(y+py)/2-5);
+        if(dist<0.2)caught=true;
+      }
+    }
+
+    // Velocity trail
+    if(p.vx!==undefined){X.strokeStyle=c+'44';X.lineWidth=1.5;X.beginPath();X.moveTo(x,y);X.lineTo(x+p.vx*20,y+p.vy*20);X.stroke();}
+
+    // Update panel
+    const ds=document.getElementById('ds'+i),dr=document.getElementById('dr'+i);
+    if(ds){const a=f.actions?.[aid];ds.textContent=a?a.name:(isPrey?'Evading':'Pursuing');}
+    if(dr){const r=f.total_rewards?.[aid]||0;dr.textContent=r.toFixed(2);dr.style.color=r>=0?'var(--accent3)':'var(--accent)';}
+    ents.push({type:isPrey?'prey':'predator',id:aid,i,x,y,r:14,data:p,color:c,isPrey});
+  });
+
+  // KPIs
+  const nPred=agents.filter(([a])=>!a.includes('agent_')).length||1;
+  document.getElementById('kDist').textContent=(totalDist/nPred).toFixed(2);
+  document.getElementById('kSpd').textContent=(avgSpd/agents.length).toFixed(3);
+  // Encirclement: check if predators surround prey (angles spread)
+  if(preyPos){
+    let angles=[];
+    agents.forEach(([aid,p])=>{if(!aid.includes('agent_'))angles.push(Math.atan2(p.y-preyPos.y,p.x-preyPos.x));});
+    angles.sort((a,b)=>a-b);
+    let maxGap=0;for(let i=0;i<angles.length;i++){const gap=((angles[(i+1)%angles.length]-angles[i]+Math.PI*3)%(Math.PI*2));if(gap>maxGap)maxGap=gap;}
+    const enc=Math.max(0,Math.round((1-maxGap/(Math.PI*2))*100));
+    document.getElementById('kEnc').textContent=enc+'%';
+  }
+  document.getElementById('kCatch').textContent=caught?'YES':'No';
+  document.getElementById('kCatch').style.color=caught?'var(--accent3)':'var(--warn)';
+  document.getElementById('hStep').textContent=ci+'/'+F.length;
+}
+
+// Click
+C.addEventListener('click',function(e){
+  const r=C.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  let hit=null;for(const en of ents){if((mx-en.x)**2+(my-en.y)**2<=en.r*en.r*3){hit=en;break;}}
+  if(hit)showTip(hit,e.clientX,e.clientY);else closeTip();
+});
+
+function showTip(e,mx,my){
+  const t=document.getElementById('tip'),b=document.getElementById('tBody');
+  document.getElementById('tIco').textContent=e.type==='prey'?'!':e.type==='obstacle'?'#':'>';
+  document.getElementById('tIco').style.color=e.color||'#5c3d7a';
+  if(e.type==='obstacle'){
+    document.getElementById('tNm').textContent='Obstacle '+(e.i+1);
+    b.innerHTML=`<div class="tip-row"><span class="tip-l">Position</span><span class="tip-v">${e.data.x.toFixed(3)}, ${e.data.y.toFixed(3)}</span></div><div class="tip-row"><span class="tip-l">Type</span><span class="tip-v">Barrier</span></div><div style="margin-top:4px;font-size:9px;color:var(--muted)">Agents must navigate around obstacles during pursuit.</div>`;
+  }else{
+    const isPrey=e.isPrey;
+    document.getElementById('tNm').textContent=isPrey?PREY_N:(PRED_N[e.i]||'Unit');
+    t.style.borderColor=e.color;
+    const f=cur,a=f.actions?.[e.id],v=f.values?.[e.id],pr=f.action_probs?.[e.id];
+    let h=`<div class="tip-row"><span class="tip-l">Role</span><span class="tip-v" style="color:${e.color}">${isPrey?'Evader':'Pursuer'}</span></div>
+      <div class="tip-row"><span class="tip-l">Position</span><span class="tip-v">${e.data.x.toFixed(3)}, ${e.data.y.toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Velocity</span><span class="tip-v">${(e.data.vx||0).toFixed(3)}, ${(e.data.vy||0).toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Speed</span><span class="tip-v">${Math.sqrt((e.data.vx||0)**2+(e.data.vy||0)**2).toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Action</span><span class="tip-v">${a?a.name:'—'}</span></div>
+      <div class="tip-row"><span class="tip-l">AI Value</span><span class="tip-v">${v!==undefined?v.toFixed(3):'—'}</span></div>
+      <div class="tip-row"><span class="tip-l">Step Reward</span><span class="tip-v">${(f.rewards?.[e.id]||0).toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Total Score</span><span class="tip-v">${(f.total_rewards?.[e.id]||0).toFixed(2)}</span></div>`;
+    if(pr){h+=`<div class="tip-section">Decision Weights</div>`;h+=pr.map((p,j)=>`<div class="tip-row"><span class="tip-l">${ACT[j]||j}</span><span class="tip-v" style="color:${p>.3?'var(--accent3)':'inherit'}">${(p*100).toFixed(1)}%</span></div>`).join('');}
+    b.innerHTML=h;
+  }
+  const ar=document.querySelector('.map-wrap').getBoundingClientRect();
+  t.style.left=Math.min(mx-ar.left+10,ar.width-230)+'px';
+  t.style.top=Math.min(my-ar.top+10,ar.height-220)+'px';
+  t.classList.add('on');
+}
+function closeTip(){document.getElementById('tip').classList.remove('on');document.getElementById('tip').style.borderColor='var(--accent)';}
+function focusUnit(i){const e=ents.find(e=>(e.type==='predator'||e.type==='prey')&&e.i===i);if(e){const r=C.getBoundingClientRect();showTip(e,r.left+e.x,r.top+e.y);}}
+
+function deploy(){if(play){stopPlay();return}if(!F.length)return;play=true;document.getElementById('bGo').textContent='Abort';document.getElementById('bGo').classList.add('stop');document.getElementById('bGo').classList.remove('go');document.getElementById('hMission').textContent='In Pursuit';log('Pursuit engaged','alert');run();}
+function stopPlay(){play=false;document.getElementById('bGo').textContent='Start Pursuit';document.getElementById('bGo').classList.remove('stop');document.getElementById('bGo').classList.add('go');document.getElementById('hMission').textContent='Paused';if(anim)cancelAnimationFrame(anim);}
+function run(){if(!play)return;draw(F[ci]);ci++;if(ci>=F.length){if(loop){ci=0;loadEp();}else{stopPlay();document.getElementById('hMission').textContent='Complete';log('Pursuit ended','ok');return;}}setTimeout(()=>{anim=requestAnimationFrame(run)},1000/parseInt(document.getElementById('spd').value));}
+function step1(){if(ci<F.length){draw(F[ci]);ci++}}
+function reset(){stopPlay();ci=0;loadEp();document.getElementById('logBox').innerHTML='';log('Reset','inf');}
+function togLoop(){loop=!loop;document.getElementById('bLoop').classList.toggle('active',loop);}
+function log(m,t=''){const el=document.getElementById('logBox');const ts=new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});el.innerHTML=`<div class="log"><span class="log-t">${ts}</span><span class="log-m ${t}">${m}</span></div>`+el.innerHTML;if(el.children.length>40)el.removeChild(el.lastChild);}
+init();
+</script>
+</body>
+</html>

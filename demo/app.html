@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARLF — Drone Fleet Coordinator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#080d19;--surface:#0f1729;--card:#162036;--border:#1f3055;--accent:#00e5ff;--accent2:#00e676;--warn:#ffab00;--danger:#ff5252;--text:#e4ecf7;--muted:#6b82a6;--glass:rgba(14,23,42,0.88)}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text)}
+
+.topbar{background:linear-gradient(90deg,#060b18,#0f1a30);border-bottom:1px solid var(--border);height:58px;display:flex;align-items:center;padding:0 28px;gap:18px}
+.topbar .logo{font-size:18px;font-weight:900;letter-spacing:2px;background:linear-gradient(135deg,var(--accent),#18ffff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar .subtitle{font-size:13px;color:var(--muted);font-weight:400}
+.topbar .badge{font-size:9px;padding:4px 10px;border-radius:5px;background:#00e5ff18;color:var(--accent);border:1px solid #00e5ff33;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.topbar .nav{margin-left:auto;display:flex;gap:5px}
+.topbar .nav a{font-size:13px;color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:8px;transition:.15s;font-weight:500}
+.topbar .nav a:hover,.topbar .nav a.active{color:var(--accent);background:#00e5ff0d}
+
+.main{display:grid;grid-template-columns:1fr 320px;height:calc(100vh - 58px);overflow:hidden}
+
+/* Map */
+.map-wrap{position:relative;overflow:hidden}
+#map{width:100%;height:100%;display:block}
+.hud{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:8px}
+.hud-item{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:10px;padding:10px 16px}
+.hud-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:2px}
+.hud-val{font-size:22px;font-weight:800;color:var(--accent)}
+.controls{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:12px;padding:8px 12px}
+.btn{padding:8px 18px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);cursor:pointer;font:600 12px/1 'Inter',sans-serif;transition:.15s}
+.btn:hover{border-color:var(--accent);background:#00e5ff0d}
+.btn.go{background:linear-gradient(135deg,#006064,#00838f);border-color:#0097a7;font-weight:700}
+.btn.go:hover{filter:brightness(1.2)}
+.btn.active{border-color:var(--accent);box-shadow:0 0 10px #00e5ff22}
+.btn.stop{border-color:var(--danger);color:var(--danger)}
+
+/* Tooltip */
+.tip{position:absolute;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--accent);border-radius:12px;padding:16px 20px;font-size:13px;min-width:240px;z-index:50;box-shadow:0 16px 48px rgba(0,0,0,.7);display:none;pointer-events:auto}
+.tip.on{display:block}
+.tip-head{font-size:15px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.tip-close{margin-left:auto;cursor:pointer;color:var(--muted);font-size:14px}
+.tip-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1f305533}
+.tip-l{color:var(--muted);font-size:12px}.tip-v{font-weight:600;font-family:'Courier New',monospace;font-size:13px}
+.tip-section{margin-top:8px;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:.6px}
+
+/* Right panel */
+.panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sec{border-bottom:1px solid var(--border)}
+.sec-head{padding:12px 16px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.sec-body{padding:10px 16px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--card);border-radius:10px;padding:14px 10px;text-align:center}
+.kpi .v{font-size:24px;font-weight:800}.kpi .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+.good{color:var(--accent2)}.info{color:var(--accent)}.bad{color:var(--danger)}.mid{color:var(--warn)}
+
+.drone{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:10px;margin-bottom:6px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.drone:hover{border-color:var(--accent)}
+.drone-ico{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.drone-info{flex:1}.drone-nm{font-size:14px;font-weight:600}.drone-st{font-size:10px;color:var(--muted)}
+.drone-rw{font:700 14px 'Courier New',monospace}
+
+.logs{flex:1;overflow-y:auto;padding:10px 16px}
+.log{font-size:12px;padding:4px 0;border-bottom:1px solid #0f172911;display:flex;gap:8px}
+.log-t{color:var(--muted);font-family:monospace;white-space:nowrap;font-size:11px}
+.log-m{}.log-m.ok{color:var(--accent2)}.log-m.inf{color:var(--accent)}.log-m.wrn{color:var(--warn)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">MARLF</div><span class="subtitle">Drone Fleet Coordinator</span>
+  <div class="badge">AI-Powered</div>
+  <div class="nav">
+    <a href="/app" class="active">Drones</a>
+    <a href="/tag">Chase</a>
+    <a href="/reference">Rescue</a>
+    <a href="/">Research</a>
+  </div>
+</div>
+<div class="main">
+  <div class="map-wrap">
+    <canvas id="map"></canvas>
+    <div class="hud">
+      <div class="hud-item"><div class="hud-label">Mission</div><div class="hud-val" id="hMission">Standby</div></div>
+      <div class="hud-item"><div class="hud-label">Step</div><div class="hud-val" id="hStep">0/25</div></div>
+    </div>
+    <div class="controls">
+      <button class="btn go" id="bGo" onclick="deploy()">Deploy Fleet</button>
+      <button class="btn" onclick="step1()">Step</button>
+      <button class="btn" onclick="reset()">Reset</button>
+      <button class="btn" id="bLoop" onclick="togLoop()">Loop</button>
+      <input type="range" id="spd" min="1" max="15" value="6" style="width:50px;accent-color:var(--accent)">
+    </div>
+    <div class="tip" id="tip">
+      <div class="tip-head"><span id="tIco">▲</span><span id="tNm"></span><span class="tip-close" onclick="closeTip()">X</span></div>
+      <div id="tBody"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="sec"><div class="sec-head">Performance</div>
+      <div class="sec-body"><div class="kpis">
+        <div class="kpi"><div class="v good" id="kCov">0%</div><div class="l">Coverage</div></div>
+        <div class="kpi"><div class="v info" id="kEff">0%</div><div class="l">Efficiency</div></div>
+        <div class="kpi"><div class="v mid" id="kCol">0</div><div class="l">Near-Miss</div></div>
+        <div class="kpi"><div class="v info" id="kDist">—</div><div class="l">Avg Dist</div></div>
+      </div></div>
+    </div>
+    <div class="sec"><div class="sec-head">Fleet</div><div class="sec-body" id="fleet"></div></div>
+    <div class="sec" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div class="sec-head">Mission Log</div>
+      <div class="logs" id="logBox"></div>
+    </div>
+  </div>
+</div>
+<script>
+const DC=['#00e5ff','#ff9100','#00e676','#e040fb','#ffea00'],DN=['Alpha','Bravo','Charlie','Delta','Echo'],ZC='#ffd740',ACT=['Hover','West','East','South','North'];
+let F=[],ci=0,play=false,loop=false,anim=null,cur=null,ents=[];
+const C=document.getElementById('map'),X=C.getContext('2d');
+function sz(){C.width=C.clientWidth;C.height=C.clientHeight}
+window.addEventListener('resize',sz);
+
+async function init(){
+  sz();
+  try{
+    const s=await(await fetch('/api/app/status')).json();
+    if(s.loaded){log('System online','inf');log(s.agents.length+' drones ready','inf');buildFleet(s.agents);loadEp();}
+  }catch(e){log('Server offline','wrn')}
+}
+
+function buildFleet(a){
+  document.getElementById('fleet').innerHTML=a.map((_,i)=>`<div class="drone" onclick="focusDrone(${i})"><div class="drone-ico" style="background:${DC[i%5]}">${DN[i][0]}</div><div class="drone-info"><div class="drone-nm">Drone ${DN[i]}</div><div class="drone-st" id="ds${i}">Standby</div></div><div class="drone-rw" id="dr${i}">0.00</div></div>`).join('');
+}
+
+async function loadEp(){
+  try{const d=await(await fetch('/api/app/episode')).json();F=d.frames||[];ci=0;if(F[0])draw(F[0]);document.getElementById('hMission').textContent='Ready';}catch(e){}
+}
+
+function draw(f){
+  if(!f)return;cur=f;ents=[];
+  const W=C.width,H=C.height,S=Math.min(W,H)*0.32,cx=W/2,cy=H/2;
+  X.fillStyle='#080d19';X.fillRect(0,0,W,H);
+
+  // Grid
+  X.strokeStyle='#0f1a3044';X.lineWidth=1;
+  for(let i=-6;i<=6;i++){X.beginPath();X.moveTo(cx+i*S/3,0);X.lineTo(cx+i*S/3,H);X.stroke();X.beginPath();X.moveTo(0,cy+i*S/3);X.lineTo(W,cy+i*S/3);X.stroke();}
+
+  // Range rings
+  X.strokeStyle='#1f305544';X.setLineDash([4,4]);
+  [.5,1,1.5].forEach(r=>{X.beginPath();X.arc(cx,cy,r*S,0,Math.PI*2);X.stroke()});
+  X.setLineDash([]);
+
+  // Zones (landmarks)
+  const zones=Object.entries(f.landmarks||{});
+  zones.forEach(([id,z],i)=>{
+    const x=cx+z.x*S,y=cy+z.y*S;
+    // Pulsing glow
+    const g=X.createRadialGradient(x,y,0,x,y,28+Math.sin(Date.now()/300)*4);
+    g.addColorStop(0,ZC+'44');g.addColorStop(1,'transparent');
+    X.fillStyle=g;X.beginPath();X.arc(x,y,32,0,Math.PI*2);X.fill();
+    // Diamond
+    X.save();X.translate(x,y);X.rotate(Math.PI/4);
+    X.fillStyle=ZC+'33';X.strokeStyle=ZC;X.lineWidth=2;
+    X.fillRect(-9,-9,18,18);X.strokeRect(-9,-9,18,18);
+    X.restore();
+    X.fillStyle=ZC;X.font='bold 8px Inter';X.textAlign='center';
+    X.fillText('ZONE '+(i+1),x,y+20);
+    ents.push({type:'zone',id,i,x,y,r:20,data:z});
+  });
+
+  // Drones
+  const agents=Object.entries(f.positions||{});
+  let totalDist=0,nearMiss=0,covered=0;
+
+  agents.forEach(([aid,p],i)=>{
+    const x=cx+p.x*S,y=cy+p.y*S,c=DC[i%5];
+    // Coverage circle
+    X.beginPath();X.arc(x,y,32,0,Math.PI*2);X.fillStyle=c+'0d';X.fill();
+    X.strokeStyle=c+'33';X.lineWidth=1;X.setLineDash([2,3]);X.stroke();X.setLineDash([]);
+    // Triangle drone
+    const ang=Math.atan2(p.vy||0,p.vx||0);
+    X.save();X.translate(x,y);X.rotate(ang-Math.PI/2);
+    X.beginPath();X.moveTo(0,-12);X.lineTo(-8,7);X.lineTo(8,7);X.closePath();
+    X.fillStyle=c;X.fill();X.strokeStyle='#fff';X.lineWidth=1.5;X.stroke();
+    X.restore();
+    // Label
+    X.fillStyle='#fff';X.font='bold 7px Inter';X.textAlign='center';X.fillText(DN[i],x,y+18);
+    // Velocity trail
+    if(p.vx!==undefined){X.strokeStyle=c+'55';X.lineWidth=1.5;X.beginPath();X.moveTo(x,y);X.lineTo(x+p.vx*25,y+p.vy*25);X.stroke();}
+
+    // Lines to nearest zone
+    let minD=Infinity,nearZ=null;
+    zones.forEach(([zid,z])=>{
+      const d=Math.sqrt((p.x-z.x)**2+(p.y-z.y)**2);
+      if(d<minD){minD=d;nearZ={x:cx+z.x*S,y:cy+z.y*S};}
+    });
+    if(nearZ){X.strokeStyle=c+'22';X.lineWidth=1;X.setLineDash([2,4]);X.beginPath();X.moveTo(x,y);X.lineTo(nearZ.x,nearZ.y);X.stroke();X.setLineDash([]);}
+    totalDist+=minD;
+    if(minD<0.3)covered++;
+
+    // Collision check
+    agents.forEach(([bid,bp],j)=>{if(j<=i)return;const d=Math.sqrt((p.x-bp.x)**2+(p.y-bp.y)**2);
+      if(d<0.15){nearMiss++;X.strokeStyle='#ff525288';X.lineWidth=2;X.beginPath();X.arc((x+cx+bp.x*S)/2,(y+cy+bp.y*S)/2,8,0,Math.PI*2);X.stroke();}
+    });
+
+    // Update panel
+    const ds=document.getElementById('ds'+i),dr=document.getElementById('dr'+i);
+    if(ds){const a=f.actions?.[aid];ds.textContent=a?a.name:'Moving';ds.style.color=minD<0.25?'var(--accent2)':'var(--muted)';}
+    if(dr){const r=f.total_rewards?.[aid]||0;dr.textContent=r.toFixed(2);dr.style.color=r>=0?'var(--accent2)':'var(--danger)';}
+    ents.push({type:'drone',id:aid,i,x,y,r:14,data:p,color:c});
+  });
+
+  // KPIs
+  const nZ=zones.length||1;
+  const covPct=Math.min(100,Math.round(covered/nZ*100));
+  const kc=document.getElementById('kCov');kc.textContent=covPct+'%';kc.className='v '+(covPct>=70?'good':covPct>=30?'mid':'bad');
+  document.getElementById('kEff').textContent=Math.max(0,100-Math.round(totalDist/agents.length*40))+'%';
+  document.getElementById('kCol').textContent=nearMiss;
+  document.getElementById('kDist').textContent=(totalDist/Math.max(agents.length,1)).toFixed(2);
+  document.getElementById('hStep').textContent=ci+'/'+F.length;
+}
+
+// Click
+C.addEventListener('click',function(e){
+  const r=C.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  let hit=null;for(const en of ents){if((mx-en.x)**2+(my-en.y)**2<=en.r*en.r*3){hit=en;break;}}
+  if(hit)showTip(hit,e.clientX,e.clientY);else closeTip();
+});
+
+function showTip(e,mx,my){
+  const t=document.getElementById('tip'),b=document.getElementById('tBody');
+  document.getElementById('tIco').style.color=e.type==='drone'?e.color:ZC;
+  document.getElementById('tIco').textContent=e.type==='drone'?'▲':'◆';
+  if(e.type==='drone'){
+    document.getElementById('tNm').textContent='Drone '+DN[e.i];
+    const f=cur,a=f.actions?.[e.id],v=f.values?.[e.id],pr=f.action_probs?.[e.id];
+    let h=`<div class="tip-row"><span class="tip-l">GPS Position</span><span class="tip-v">${e.data.x.toFixed(3)}, ${e.data.y.toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Velocity</span><span class="tip-v">${(e.data.vx||0).toFixed(3)}, ${(e.data.vy||0).toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Command</span><span class="tip-v">${a?a.name:'Idle'}</span></div>
+      <div class="tip-row"><span class="tip-l">AI Value</span><span class="tip-v">${v!==undefined?v.toFixed(3):'—'}</span></div>
+      <div class="tip-row"><span class="tip-l">Step Reward</span><span class="tip-v">${(f.rewards?.[e.id]||0).toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Total Score</span><span class="tip-v">${(f.total_rewards?.[e.id]||0).toFixed(2)}</span></div>`;
+    if(pr){h+=`<div class="tip-section">Decision Weights</div>`;h+=pr.map((p,j)=>`<div class="tip-row"><span class="tip-l">${ACT[j]||j}</span><span class="tip-v" style="color:${p>.3?'var(--accent2)':'inherit'}">${(p*100).toFixed(1)}%</span></div>`).join('');}
+    b.innerHTML=h;
+  }else{
+    document.getElementById('tNm').textContent='Delivery Zone '+(e.i+1);
+    // Find nearest drone
+    let nearD='—',nearN='—';
+    Object.entries(cur.positions||{}).forEach(([aid,p],i)=>{const d=Math.sqrt((p.x-e.data.x)**2+(p.y-e.data.y)**2);if(d<parseFloat(nearD)||nearD==='—'){nearD=d.toFixed(3);nearN=DN[i];}});
+    b.innerHTML=`<div class="tip-row"><span class="tip-l">Coordinates</span><span class="tip-v">${e.data.x.toFixed(3)}, ${e.data.y.toFixed(3)}</span></div>
+      <div class="tip-row"><span class="tip-l">Priority</span><span class="tip-v" style="color:${ZC}">High</span></div>
+      <div class="tip-row"><span class="tip-l">Nearest Drone</span><span class="tip-v">${nearN} (${nearD})</span></div>
+      <div class="tip-row"><span class="tip-l">Status</span><span class="tip-v" style="color:${parseFloat(nearD)<0.3?'var(--accent2)':'var(--warn)'}">${parseFloat(nearD)<0.3?'Covered':'Awaiting'}</span></div>`;
+  }
+  const ar=document.querySelector('.map-wrap').getBoundingClientRect();
+  t.style.left=Math.min(mx-ar.left+10,ar.width-230)+'px';
+  t.style.top=Math.min(my-ar.top+10,ar.height-220)+'px';
+  t.classList.add('on');
+}
+function closeTip(){document.getElementById('tip').classList.remove('on')}
+function focusDrone(i){const e=ents.find(e=>e.type==='drone'&&e.i===i);if(e){const r=C.getBoundingClientRect();showTip(e,r.left+e.x,r.top+e.y);}}
+
+// Playback
+function deploy(){if(play){stopPlay();return}if(!F.length)return;play=true;document.getElementById('bGo').textContent='Abort';document.getElementById('bGo').classList.add('stop');document.getElementById('bGo').classList.remove('go');document.getElementById('hMission').textContent='Active';log('Fleet deployed','ok');run();}
+function stopPlay(){play=false;document.getElementById('bGo').textContent='Deploy Fleet';document.getElementById('bGo').classList.remove('stop');document.getElementById('bGo').classList.add('go');document.getElementById('hMission').textContent='Paused';if(anim)cancelAnimationFrame(anim);}
+function run(){if(!play)return;draw(F[ci]);ci++;if(ci>=F.length){if(loop){ci=0;loadEp();}else{stopPlay();document.getElementById('hMission').textContent='Complete';log('Mission complete','ok');return;}}setTimeout(()=>{anim=requestAnimationFrame(run)},1000/parseInt(document.getElementById('spd').value));}
+function step1(){if(ci<F.length){draw(F[ci]);ci++}}
+function reset(){stopPlay();ci=0;loadEp();document.getElementById('logBox').innerHTML='';log('Reset','inf');}
+function togLoop(){loop=!loop;document.getElementById('bLoop').classList.toggle('active',loop)}
+function log(m,t=''){const el=document.getElementById('logBox');const ts=new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});el.innerHTML=`<div class="log"><span class="log-t">${ts}</span><span class="log-m ${t}">${m}</span></div>`+el.innerHTML;if(el.children.length>40)el.removeChild(el.lastChild);}
+init();
+</script>
+</body>
+</html>

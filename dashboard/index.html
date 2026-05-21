@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MARLF — Training Dashboard</title>
+    <meta name="description" content="Memory-Augmented RL with LLM Feedback — Live Training Monitor">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ===== Sidebar ===== -->
+<nav class="sidebar">
+    <div class="sidebar-logo">⚡</div>
+    <div class="sidebar-nav">
+        <button class="nav-btn active" data-page="overview" title="Overview">📊</button>
+        <button class="nav-btn" data-page="memory" title="Memory">🧠</button>
+        <button class="nav-btn" data-page="llm" title="LLM Feed">🤖</button>
+        <button class="nav-btn" data-page="weights" title="Weights">⚖️</button>
+    </div>
+</nav>
+
+<!-- ===== Main Content ===== -->
+<div class="main-content">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="header-title">MARLF Dashboard</h1>
+            <span class="header-env" id="env-name">simple_spread_v3</span>
+        </div>
+        <div class="header-right">
+            <span class="timer" id="timer">00:00:00</span>
+            <div class="status-indicator">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="status-text">Connecting...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== PAGE: Overview ===== -->
+    <div id="page-overview" class="page active">
+
+        <!-- Metrics Row -->
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-icon">🎯</div>
+                <div class="metric-label">Episode</div>
+                <div class="metric-value val-accent" id="episode">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">📈</div>
+                <div class="metric-label">Mean Reward</div>
+                <div class="metric-value val-success" id="reward">0.000</div>
+                <div class="metric-delta neutral" id="reward-delta">— waiting</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">⏱️</div>
+                <div class="metric-label">Timesteps</div>
+                <div class="metric-value val-info" id="timesteps">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">🧠</div>
+                <div class="metric-label">Memory Patterns</div>
+                <div class="metric-value val-warning" id="mem-count">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">🤖</div>
+                <div class="metric-label">LLM Calls</div>
+                <div class="metric-value" id="llm-calls">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">⚠️</div>
+                <div class="metric-label">Memory Penalty</div>
+                <div class="metric-value val-danger" id="penalty">0.000</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-title"><span class="chart-title-icon">📈</span> Reward Curve</div>
+                    <div class="chart-legend">
+                        <div class="legend-item"><span class="legend-dot" style="background:#10b981"></span> Mean Reward</div>
+                    </div>
+                </div>
+                <div class="chart-canvas-wrap"><canvas id="rewardCanvas"></canvas></div>
+            </div>
+
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-title"><span class="chart-title-icon">🔴</span> Memory Penalty</div>
+                    <div class="chart-legend">
+                        <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span> Penalty</div>
+                    </div>
+                </div>
+                <div class="chart-canvas-wrap"><canvas id="penaltyCanvas"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Bottom: Memory + LLM Quick View -->
+        <div class="bottom-grid">
+            <div class="memory-panel">
+                <div class="panel-header">
+                    <div class="panel-title">🧠 Active Memory Patterns</div>
+                    <span class="panel-badge" id="mem-badge">0</span>
+                </div>
+                <ul class="pattern-list" id="pattern-list">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🧠</div>
+                        <div class="empty-state-text">No memory patterns detected yet</div>
+                    </div>
+                </ul>
+            </div>
+            <div class="memory-panel">
+                <div class="panel-header">
+                    <div class="panel-title">🤖 Recent LLM Feedback</div>
+                </div>
+                <div class="llm-feed" id="llm-feed">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🤖</div>
+                        <div class="empty-state-text">No LLM feedback received yet</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PAGE: Memory Deep Dive ===== -->
+    <div id="page-memory" class="page">
+        <div class="memory-panel" style="max-width: 100%">
+            <div class="panel-header">
+                <div class="panel-title">🧠 Episodic Memory — Full View</div>
+                <span class="panel-badge" id="mem-badge-full">0</span>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 1rem;">
+                Every pattern the LLM identified, with frequency, severity, and trend tracking. 
+                This is the <strong style="color: var(--accent-primary)">core novelty</strong> — persistent memory that shapes reward evolution.
+            </p>
+            <ul class="pattern-list" id="pattern-list-full">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🧠</div>
+                    <div class="empty-state-text">Waiting for training to produce memory entries...</div>
+                </div>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ===== PAGE: LLM Feed ===== -->
+    <div id="page-llm" class="page">
+        <div class="memory-panel" style="max-width: 100%">
+            <div class="panel-header">
+                <div class="panel-title">🤖 LLM Feedback Log — Full History</div>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 1rem;">
+                Every Gemini API call, with score, confidence, detected mistakes, and noise filter status.
+            </p>
+            <div class="llm-feed" id="llm-feed-full" style="max-height: 600px;">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🤖</div>
+                    <div class="empty-state-text">Waiting for LLM feedback...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PAGE: Weights ===== -->
+    <div id="page-weights" class="page">
+
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-icon">🟣</div>
+                <div class="metric-label">α (LLM Weight)</div>
+                <div class="metric-value val-accent" id="alpha">0.3000</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">🟡</div>
+                <div class="metric-label">β (Memory Weight)</div>
+                <div class="metric-value val-warning" id="beta">0.2000</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">🔄</div>
+                <div class="metric-label">Training Phase</div>
+                <div class="metric-value" id="train-status" style="font-size: 1.2rem;">WARMUP</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-title"><span class="chart-title-icon">🟣</span> α Evolution (LLM Score Weight)</div>
+                </div>
+                <div class="chart-canvas-wrap"><canvas id="alphaCanvas"></canvas></div>
+            </div>
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-title"><span class="chart-title-icon">🟡</span> β Evolution (Memory Penalty Weight)</div>
+                </div>
+                <div class="chart-canvas-wrap"><canvas id="betaCanvas"></canvas></div>
+            </div>
+        </div>
+
+        <div class="memory-panel">
+            <div class="panel-header">
+                <div class="panel-title">📐 Reward Formula</div>
+            </div>
+            <div style="text-align:center; padding: 2rem 1rem;">
+                <div style="font-family: var(--font-mono); font-size: 1.4rem; color: var(--text-primary); letter-spacing: 1px;">
+                    <span style="color: var(--success)">R<sub>shaped</sub></span>
+                    <span style="color: var(--text-muted)"> = </span>
+                    <span style="color: var(--text-secondary)">R<sub>env</sub></span>
+                    <span style="color: var(--text-muted)"> + </span>
+                    <span style="color: var(--accent-primary)">α</span>
+                    <span style="color: var(--text-muted)"> × </span>
+                    <span style="color: var(--info)">S<sub>LLM</sub></span>
+                    <span style="color: var(--text-muted)"> − </span>
+                    <span style="color: var(--warning)">β</span>
+                    <span style="color: var(--text-muted)"> × </span>
+                    <span style="color: var(--danger)">P<sub>memory</sub></span>
+                </div>
+                <div style="margin-top: 1rem; color: var(--text-muted); font-size: 0.8rem;">
+                    α decays as policy improves &nbsp;|&nbsp; β grows for persistent patterns &nbsp;|&nbsp; Both are LLM-adjustable
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="/js/charts.js"></script>
+<script src="/js/websocket.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
